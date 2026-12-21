@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/BreatheEasyBlaze/BreatheEasyBlaze.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/BreatheEasyBlaze.Tests/BreatheEasyBlaze.Tests.csproj" />
+  </Folder>
+</Solution>
