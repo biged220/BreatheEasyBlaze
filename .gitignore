@@ -11,6 +11,13 @@ secrets.txt
 secrets.json
 *.pat
 
+# Claude Code - local developer tooling (not project source)
+/.claude/
+/CLAUDE.md
+
+# ReSharper InspectCode generated report (not source, regenerate on demand)
+inspectcode-report.xml
+
 # User-specific files
 *.rsuser
 *.suo
