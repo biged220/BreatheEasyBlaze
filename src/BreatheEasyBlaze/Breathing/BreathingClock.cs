@@ -43,4 +43,26 @@ public static class BreathingClock
         // Unreachable: the loop always returns on the last phase.
         throw new InvalidOperationException("Breathing pattern has no phases.");
     }
+
+    /// <summary>
+    /// Whether a round-limited session (roundCount full cycles of pattern) has finished
+    /// by the given elapsed time. Pure arithmetic, kept alongside GetState for the same
+    /// reason: no timers involved, trivial to unit test for off-by-one correctness.
+    /// </summary>
+    public static bool IsSessionComplete(BreathingPattern pattern, int roundCount, TimeSpan elapsed)
+    {
+        ArgumentNullException.ThrowIfNull(pattern);
+
+        if (roundCount <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(roundCount), "Round count must be positive.");
+        }
+
+        if (elapsed < TimeSpan.Zero)
+        {
+            throw new ArgumentOutOfRangeException(nameof(elapsed), "Elapsed time cannot be negative.");
+        }
+
+        return elapsed >= pattern.CycleDuration * roundCount;
+    }
 }

@@ -76,6 +76,30 @@ public sealed class AudioCueService(IJSRuntime jsRuntime) : IAsyncDisposable
         }
     }
 
+    public async Task PlayCompletionCueAsync()
+    {
+        if (!_initialized)
+        {
+            return;
+        }
+
+        var module = await GetModuleAsync();
+        if (module is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await module.InvokeVoidAsync("playCompletionChime");
+        }
+        catch (JSException)
+        {
+            // Fire-and-forget from the session timer tick - swallow so a transient audio
+            // failure can't surface as an unobserved task exception.
+        }
+    }
+
     private static (double Frequency, int DurationMs) ToneFor(BreathPhaseKind kind) => kind switch
     {
         BreathPhaseKind.Inhale => (523.25, 220),

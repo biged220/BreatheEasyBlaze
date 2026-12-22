@@ -10,10 +10,46 @@
         @foreach (var pattern in BreathingPatternLibrary.All)
         {
             <button type="button"
-                    class="@(pattern == Runner.Pattern ? "pattern-btn selected" : "pattern-btn")"
+                    class="@(pattern.Kind == Runner.Pattern.Kind ? "pattern-btn selected" : "pattern-btn")"
                     disabled="@Runner.IsRunning"
                     @onclick="() => Runner.SelectPattern(pattern)">
+                @if (pattern.Kind == Runner.Pattern.Kind)
+                {
+                    <span class="selected-check" aria-hidden="true">&#10003;</span>
+                }
                 @pattern.Name
+            </button>
+        }
+    </div>
+
+    @if (Runner.Pattern.Kind == BreathingPatternKind.Box)
+    {
+        <div class="interval-slider">
+            <label for="box-interval">Box interval: @Runner.BoxIntervalSeconds s per side</label>
+            <input id="box-interval"
+                   type="range"
+                   min="@BreathingPatternLibrary.MinBoxIntervalSeconds"
+                   max="@BreathingPatternLibrary.MaxBoxIntervalSeconds"
+                   step="1"
+                   value="@Runner.BoxIntervalSeconds"
+                   disabled="@Runner.IsRunning"
+                   @oninput="OnBoxIntervalInput" />
+        </div>
+    }
+
+    <div class="round-picker">
+        <span class="round-picker-label">Rounds:</span>
+        @foreach (var count in RoundPresets)
+        {
+            <button type="button"
+                    class="@(count == Runner.RoundCount ? "pattern-btn selected" : "pattern-btn")"
+                    disabled="@Runner.IsRunning"
+                    @onclick="() => Runner.SelectRoundCount(count)">
+                @if (count == Runner.RoundCount)
+                {
+                    <span class="selected-check" aria-hidden="true">&#10003;</span>
+                }
+                @count
             </button>
         }
     </div>
@@ -21,10 +57,16 @@
     <div class="breath-circle-wrap">
         <div class="breath-circle @PhaseCssClass" style="@TransitionStyle"></div>
         <div class="phase-label">
-            @if (Runner.CurrentState is { } state)
+            @if (Runner.IsCompleted)
+            {
+                <span class="phase-name">Session complete!</span>
+                <span class="phase-countdown">@Runner.RoundCount / @Runner.RoundCount rounds</span>
+            }
+            else if (Runner.CurrentState is { } state)
             {
                 <span class="phase-name">@PhaseDisplayName(state.Phase.Kind)</span>
                 <span class="phase-countdown">@SecondsRemaining(state)</span>
+                <span class="round-indicator">Round @Runner.CurrentRound of @Runner.RoundCount</span>
             }
             else
             {
@@ -39,6 +81,8 @@
 </div>
 
 @code {
+    private static readonly int[] RoundPresets = [4, 6, 8, 10];
+
     [Inject] private BreathingSessionRunner Runner { get; set; } = null!;
 
     protected override void OnInitialized()
@@ -47,6 +91,14 @@
     }
 
     private void OnRunnerStateChanged() => InvokeAsync(StateHasChanged);
+
+    private void OnBoxIntervalInput(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out var seconds))
+        {
+            Runner.SelectBoxIntervalSeconds(seconds);
+        }
+    }
 
     private void ToggleRunning()
     {

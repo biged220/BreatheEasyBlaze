@@ -14,22 +14,74 @@
 }
 
 .pattern-btn {
-    padding: 0.5rem 1rem;
+    padding: 0.5rem 1.1rem;
     border-radius: 999px;
-    border: 1px solid #888;
+    border: 2px solid #ccc;
     background: white;
+    color: #333;
+    font-weight: 500;
     cursor: pointer;
+    transition: background-color 0.15s, border-color 0.15s, box-shadow 0.15s;
 }
 
 .pattern-btn.selected {
     background: #2b6cb0;
     color: white;
-    border-color: #2b6cb0;
+    font-weight: 700;
+    border-color: #1a4e8a;
+    box-shadow: 0 0 0 3px rgba(43, 108, 176, 0.3);
+}
+
+.selected-check {
+    margin-right: 0.35rem;
 }
 
 .pattern-btn:disabled {
-    opacity: 0.6;
+    opacity: 0.45;
     cursor: not-allowed;
+}
+
+/* Keep the selected choice fully legible even while a session is running and
+   every button in the group is disabled - only the *other* options dim. */
+.pattern-btn.selected:disabled {
+    opacity: 1;
+}
+
+.interval-slider {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.35rem;
+    width: 100%;
+    max-width: 320px;
+}
+
+.interval-slider label {
+    font-weight: 600;
+    color: #555;
+    font-size: 0.95rem;
+}
+
+.interval-slider input[type="range"] {
+    width: 100%;
+    accent-color: #2b6cb0;
+}
+
+.interval-slider input[type="range"]:disabled {
+    opacity: 0.45;
+}
+
+.round-picker {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.round-picker-label {
+    font-weight: 600;
+    color: #555;
 }
 
 .breath-circle-wrap {
@@ -79,6 +131,12 @@
 .phase-countdown {
     font-size: 2rem;
     font-weight: 700;
+}
+
+.round-indicator {
+    font-size: 0.95rem;
+    font-weight: 500;
+    opacity: 0.9;
 }
 
 .start-stop-btn {

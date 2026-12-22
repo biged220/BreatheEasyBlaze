@@ -17,8 +17,13 @@ public sealed class BreathingSessionRunner(AudioCueService audioCueService) : ID
     private BreathingState? _lastState;
 
     public BreathingPattern Pattern { get; private set; } = BreathingPatternLibrary.Box;
+    public int RoundCount { get; private set; } = 4;
+    public int BoxIntervalSeconds { get; private set; } = BreathingPatternLibrary.DefaultBoxIntervalSeconds;
     public BreathingState? CurrentState { get; private set; }
     public bool IsRunning { get; private set; }
+    public bool IsCompleted { get; private set; }
+
+    public int? CurrentRound => CurrentState is { } state ? (int)state.CycleNumber + 1 : null;
 
     public event Action? StateChanged;
 
@@ -29,7 +34,37 @@ public sealed class BreathingSessionRunner(AudioCueService audioCueService) : ID
             return;
         }
 
-        Pattern = pattern;
+        // Box's interval is adjustable, so always (re)build it from the currently
+        // selected interval rather than using the fixed-duration library instance.
+        Pattern = pattern.Kind == BreathingPatternKind.Box
+            ? BreathingPatternLibrary.CreateBox(BoxIntervalSeconds)
+            : pattern;
+    }
+
+    public void SelectRoundCount(int roundCount)
+    {
+        if (IsRunning || roundCount <= 0)
+        {
+            return;
+        }
+
+        RoundCount = roundCount;
+    }
+
+    public void SelectBoxIntervalSeconds(int seconds)
+    {
+        if (IsRunning
+            || seconds < BreathingPatternLibrary.MinBoxIntervalSeconds
+            || seconds > BreathingPatternLibrary.MaxBoxIntervalSeconds)
+        {
+            return;
+        }
+
+        BoxIntervalSeconds = seconds;
+        if (Pattern.Kind == BreathingPatternKind.Box)
+        {
+            Pattern = BreathingPatternLibrary.CreateBox(seconds);
+        }
     }
 
     public async Task StartAsync()
@@ -40,6 +75,7 @@ public sealed class BreathingSessionRunner(AudioCueService audioCueService) : ID
         }
 
         IsRunning = true;
+        IsCompleted = false;
         _lastState = null;
         _stopwatch.Restart();
         _cts = new CancellationTokenSource();
@@ -56,7 +92,7 @@ public sealed class BreathingSessionRunner(AudioCueService audioCueService) : ID
         }
         catch (OperationCanceledException)
         {
-            // Expected when Stop() cancels the loop.
+            // Expected when Stop() or Complete() cancels the loop.
         }
     }
 
@@ -76,7 +112,15 @@ public sealed class BreathingSessionRunner(AudioCueService audioCueService) : ID
 
     private void Tick()
     {
-        var state = BreathingClock.GetState(Pattern, _stopwatch.Elapsed);
+        var elapsed = _stopwatch.Elapsed;
+
+        if (BreathingClock.IsSessionComplete(Pattern, RoundCount, elapsed))
+        {
+            Complete();
+            return;
+        }
+
+        var state = BreathingClock.GetState(Pattern, elapsed);
         CurrentState = state;
 
         var isNewPhase = _lastState is null
@@ -89,6 +133,17 @@ public sealed class BreathingSessionRunner(AudioCueService audioCueService) : ID
         }
 
         _lastState = state;
+        StateChanged?.Invoke();
+    }
+
+    private void Complete()
+    {
+        IsRunning = false;
+        IsCompleted = true;
+        _cts?.Cancel();
+        _stopwatch.Stop();
+        CurrentState = null;
+        _ = audioCueService.PlayCompletionCueAsync();
         StateChanged?.Invoke();
     }
 

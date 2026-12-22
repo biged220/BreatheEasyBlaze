@@ -89,13 +89,77 @@ public class BreathingClockTests
     public void BreathingPattern_WithZeroDurationPhase_Throws()
     {
         Assert.Throws<ArgumentException>(() =>
-            new BreathingPattern("Invalid", new[] { new BreathPhase(BreathPhaseKind.Inhale, TimeSpan.Zero) }));
+            new BreathingPattern("Invalid", BreathingPatternKind.Box, new[] { new BreathPhase(BreathPhaseKind.Inhale, TimeSpan.Zero) }));
     }
 
     [Fact]
     public void BreathingPattern_WithNoPhases_Throws()
     {
         Assert.Throws<ArgumentException>(() =>
-            new BreathingPattern("Empty", Array.Empty<BreathPhase>()));
+            new BreathingPattern("Empty", BreathingPatternKind.Box, Array.Empty<BreathPhase>()));
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    [InlineData(7)]
+    public void CreateBox_WithinRange_ProducesSymmetricPatternOfThatDuration(int secondsPerSide)
+    {
+        var pattern = BreathingPatternLibrary.CreateBox(secondsPerSide);
+
+        Assert.Equal(BreathingPatternKind.Box, pattern.Kind);
+        Assert.Equal(4, pattern.Phases.Count);
+        Assert.All(pattern.Phases, p => Assert.Equal(TimeSpan.FromSeconds(secondsPerSide), p.Duration));
+        Assert.Equal(TimeSpan.FromSeconds(secondsPerSide * 4), pattern.CycleDuration);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(8)]
+    public void CreateBox_OutOfRange_Throws(int secondsPerSide)
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => BreathingPatternLibrary.CreateBox(secondsPerSide));
+    }
+
+    [Theory]
+    [InlineData(15, false)] // Box cycle is 16s; one second before 1 round done
+    [InlineData(16, true)]  // exactly 1 round done
+    [InlineData(17, true)]  // past 1 round done
+    public void IsSessionComplete_OneRound_TriggersAtExactCycleBoundary(int elapsedSeconds, bool expectedComplete)
+    {
+        var result = BreathingClock.IsSessionComplete(BreathingPatternLibrary.Box, roundCount: 1, TimeSpan.FromSeconds(elapsedSeconds));
+
+        Assert.Equal(expectedComplete, result);
+    }
+
+    [Theory]
+    [InlineData(63, false)] // 4 rounds of Box = 64s
+    [InlineData(64, true)]
+    public void IsSessionComplete_MultipleRounds_TriggersAtExactCycleBoundary(int elapsedSeconds, bool expectedComplete)
+    {
+        var result = BreathingClock.IsSessionComplete(BreathingPatternLibrary.Box, roundCount: 4, TimeSpan.FromSeconds(elapsedSeconds));
+
+        Assert.Equal(expectedComplete, result);
+    }
+
+    [Fact]
+    public void IsSessionComplete_ZeroOrNegativeRoundCount_Throws()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            BreathingClock.IsSessionComplete(BreathingPatternLibrary.Box, roundCount: 0, TimeSpan.Zero));
+    }
+
+    [Fact]
+    public void IsSessionComplete_NegativeElapsed_Throws()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            BreathingClock.IsSessionComplete(BreathingPatternLibrary.Box, roundCount: 1, TimeSpan.FromSeconds(-1)));
+    }
+
+    [Fact]
+    public void IsSessionComplete_NullPattern_Throws()
+    {
+        Assert.Throws<ArgumentNullException>(() =>
+            BreathingClock.IsSessionComplete(null!, roundCount: 1, TimeSpan.Zero));
     }
 }

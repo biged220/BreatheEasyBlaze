@@ -3,10 +3,11 @@ namespace BreatheEasyBlaze.Breathing;
 public sealed class BreathingPattern
 {
     public string Name { get; }
+    public BreathingPatternKind Kind { get; }
     public IReadOnlyList<BreathPhase> Phases { get; }
     public TimeSpan CycleDuration { get; }
 
-    public BreathingPattern(string name, IReadOnlyList<BreathPhase> phases)
+    public BreathingPattern(string name, BreathingPatternKind kind, IReadOnlyList<BreathPhase> phases)
     {
         if (phases.Count == 0)
         {
@@ -19,6 +20,7 @@ public sealed class BreathingPattern
         }
 
         Name = name;
+        Kind = kind;
         Phases = phases;
         CycleDuration = phases.Aggregate(TimeSpan.Zero, (total, p) => total + p.Duration);
     }
