@@ -3,60 +3,56 @@
 
 <PageTitle>BreatheEasyBlaze</PageTitle>
 
-<div class="breathing-app">
-    <h1>BreatheEasyBlaze</h1>
-
-    <div class="pattern-picker">
-        @foreach (var pattern in BreathingPatternLibrary.All)
-        {
-            <button type="button"
-                    class="@(pattern.Kind == Runner.Pattern.Kind ? "pattern-btn selected" : "pattern-btn")"
-                    disabled="@Runner.IsRunning"
-                    @onclick="() => Runner.SelectPattern(pattern)">
-                @if (pattern.Kind == Runner.Pattern.Kind)
-                {
-                    <span class="selected-check" aria-hidden="true">&#10003;</span>
-                }
-                @pattern.Name
-            </button>
-        }
+<div class="breathing-app @ThemeClass">
+    <div class="app-header">
+        <h1>BreatheEasyBlaze</h1>
+        <button type="button" class="theme-toggle-btn" @onclick="CycleTheme" title="Switch color theme">
+            @ThemeButtonLabel
+        </button>
     </div>
 
-    @if (Runner.Pattern.Kind == BreathingPatternKind.Box)
-    {
-        <div class="interval-slider">
-            <label for="box-interval">Box interval: @Runner.BoxIntervalSeconds s per side</label>
-            <input id="box-interval"
-                   type="range"
-                   min="@BreathingPatternLibrary.MinBoxIntervalSeconds"
-                   max="@BreathingPatternLibrary.MaxBoxIntervalSeconds"
-                   step="1"
-                   value="@Runner.BoxIntervalSeconds"
-                   disabled="@Runner.IsRunning"
-                   @oninput="OnBoxIntervalInput" />
-        </div>
-    }
-
-    <div class="round-picker">
-        <span class="round-picker-label">Rounds:</span>
-        @foreach (var count in RoundPresets)
-        {
-            <button type="button"
-                    class="@(count == Runner.RoundCount ? "pattern-btn selected" : "pattern-btn")"
-                    disabled="@Runner.IsRunning"
-                    @onclick="() => Runner.SelectRoundCount(count)">
-                @if (count == Runner.RoundCount)
+    <div class="controls">
+        <div class="field">
+            <label for="pattern-select" class="field-label">Pattern</label>
+            <select id="pattern-select" class="pattern-select" disabled="@Runner.IsRunning" @bind="SelectedPatternKind">
+                @foreach (var pattern in BreathingPatternLibrary.All)
                 {
-                    <span class="selected-check" aria-hidden="true">&#10003;</span>
+                    <option value="@pattern.Kind">@pattern.Name</option>
                 }
-                @count
-            </button>
+            </select>
+        </div>
+
+        @if (Runner.Pattern.Kind == BreathingPatternKind.Box)
+        {
+            <div class="slider-field">
+                <label for="box-interval">Box interval: @Runner.BoxIntervalSeconds s per side</label>
+                <input id="box-interval"
+                       type="range"
+                       min="@BreathingPatternLibrary.MinBoxIntervalSeconds"
+                       max="@BreathingPatternLibrary.MaxBoxIntervalSeconds"
+                       step="1"
+                       value="@Runner.BoxIntervalSeconds"
+                       disabled="@Runner.IsRunning"
+                       @oninput="OnBoxIntervalInput" />
+            </div>
         }
+
+        <div class="slider-field">
+            <label for="round-count">Rounds: @Runner.RoundCount</label>
+            <input id="round-count"
+                   type="range"
+                   min="@BreathingSessionRunner.MinRoundCount"
+                   max="@BreathingSessionRunner.MaxRoundCount"
+                   step="1"
+                   value="@Runner.RoundCount"
+                   disabled="@Runner.IsRunning"
+                   @oninput="OnRoundCountInput" />
+        </div>
     </div>
 
     <div class="breath-circle-wrap">
         <div class="breath-circle @PhaseCssClass" style="@TransitionStyle"></div>
-        <div class="phase-label">
+        <div class="phase-label @(Runner.IsCompleted ? "complete" : "")">
             @if (Runner.IsCompleted)
             {
                 <span class="phase-name">Session complete!</span>
@@ -81,9 +77,17 @@
 </div>
 
 @code {
-    private static readonly int[] RoundPresets = [4, 6, 8, 10];
+    private enum ThemeMode { Auto, Light, Dark }
+
+    private ThemeMode _theme = ThemeMode.Auto;
 
     [Inject] private BreathingSessionRunner Runner { get; set; } = null!;
+
+    private BreathingPatternKind SelectedPatternKind
+    {
+        get => Runner.Pattern.Kind;
+        set => Runner.SelectPattern(BreathingPatternLibrary.All.First(p => p.Kind == value));
+    }
 
     protected override void OnInitialized()
     {
@@ -100,6 +104,14 @@
         }
     }
 
+    private void OnRoundCountInput(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out var rounds))
+        {
+            Runner.SelectRoundCount(rounds);
+        }
+    }
+
     private void ToggleRunning()
     {
         if (Runner.IsRunning)
@@ -111,6 +123,30 @@
             _ = Runner.StartAsync();
         }
     }
+
+    private void CycleTheme()
+    {
+        _theme = _theme switch
+        {
+            ThemeMode.Auto => ThemeMode.Light,
+            ThemeMode.Light => ThemeMode.Dark,
+            _ => ThemeMode.Auto,
+        };
+    }
+
+    private string ThemeClass => _theme switch
+    {
+        ThemeMode.Light => "theme-light",
+        ThemeMode.Dark => "theme-dark",
+        _ => string.Empty,
+    };
+
+    private string ThemeButtonLabel => _theme switch
+    {
+        ThemeMode.Light => "Light",
+        ThemeMode.Dark => "Dark",
+        _ => "Auto",
+    };
 
     private static string PhaseDisplayName(BreathPhaseKind kind) => kind switch
     {

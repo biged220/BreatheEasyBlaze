@@ -10,6 +10,9 @@ namespace BreatheEasyBlaze.Breathing;
 /// </summary>
 public sealed class BreathingSessionRunner(AudioCueService audioCueService) : IDisposable
 {
+    public const int MinRoundCount = 1;
+    public const int MaxRoundCount = 20;
+
     private static readonly TimeSpan TickInterval = TimeSpan.FromMilliseconds(100);
 
     private readonly Stopwatch _stopwatch = new();
@@ -43,7 +46,7 @@ public sealed class BreathingSessionRunner(AudioCueService audioCueService) : ID
 
     public void SelectRoundCount(int roundCount)
     {
-        if (IsRunning || roundCount <= 0)
+        if (IsRunning || roundCount < MinRoundCount || roundCount > MaxRoundCount)
         {
             return;
         }
